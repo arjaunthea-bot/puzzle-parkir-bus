@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Bus Jam Crowd Escape</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: #0f172a;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100dvh;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      max-width: 450px;
+      max-height: 860px;
+      background: #4ade80;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* HUD Atas */
+    .top-bar {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .badge {
+      background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+      border: 2px solid #cbd5e1;
+      color: #1e293b;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 900;
+      font-size: 14px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-icon {
+      pointer-events: auto;
+      background: linear-gradient(180deg, #60a5fa 0%, #2563eb 100%);
+      border: 2.5px solid #ffffff;
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      font-size: 20px;
+      font-weight: 900;
+      color: #ffffff;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s;
+    }
+
+    .btn-icon:active {
+      transform: scale(0.9);
+    }
+
+    /* Tombol Power-Up Bawah (Gaya Kartu Ikon) */
+    .bottom-bar {
+      position: absolute;
+      bottom: 14px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-around;
+      gap: 12px;
+      z-index: 10;
+    }
+
+    .power-btn {
+      flex: 1;
+      max-width: 105px;
+      height: 76px;
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      border: 3px solid #ffffff;
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.28);
+      cursor: pointer;
+      transition: transform 0.12s, opacity 0.2s;
+      position: relative;
+    }
+
+    .power-btn:active:not(:disabled) {
+      transform: scale(0.92);
+    }
+
+    .power-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .power-icon {
+      font-size: 28px;
+      line-height: 1;
+      filter: drop-shadow(0 2px 3px rgba(0,0,0,0.3));
+    }
+
+    .power-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.4);
+    }
+
+    .power-count {
+      position: absolute;
+      bottom: -6px;
+      right: -6px;
+      background: #22c55e;
+      border: 2px solid #ffffff;
+      color: white;
+      font-size: 12px;
+      font-weight: 900;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    }
+
+    /* Overlay Modal */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.76);
+      backdrop-filter: blur(4px);
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 24px;
+      z-index: 20;
+    }
+
+    .overlay.active {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #ffffff;
+      width: 100%;
+      max-width: 320px;
+      border-radius: 28px;
+      padding: 28px 22px;
+      text-align: center;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+      border: 4px solid #e2e8f0;
+    }
+
+    .modal-emoji {
+      font-size: 54px;
+      margin-bottom: 10px;
+    }
+
+    .modal-title {
+      font-size: 24px;
+      font-weight: 900;
+      color: #0f172a;
+      margin-bottom: 8px;
+    }
+
+    .modal-desc {
+      font-size: 14px;
+      color: #64748b;
+      margin-bottom: 22px;
+      line-height: 1.4;
+    }
+
+    .btn-primary {
+      width: 100%;
+      background: linear-gradient(180deg, #4ade80, #16a34a);
+      color: white;
+      border: 2px solid #ffffff;
+      padding: 14px;
+      border-radius: 16px;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(22, 163, 74, 0.4);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.96);
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <!-- HUD Atas -->
+    <div class="top-bar">
+      <div class="badge" id="level-badge">LEVEL 1</div>
+      <div class="badge" id="queue-badge">👥 0</div>
+      <button class="btn-icon" id="btn-restart" title="Ulangi Level">↻</button>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Power-Up Bawah -->
+    <div class="bottom-bar">
+      <button class="power-btn" id="btn-magnet">
+        <span class="power-count" id="count-magnet">2</span>
+        <span class="power-icon">🧲</span>
+        <span class="power-label">Sort</span>
+      </button>
+      <button class="power-btn" id="btn-shuffle">
+        <span class="power-count" id="count-shuffle">2</span>
+        <span class="power-icon">🔄</span>
+        <span class="power-label">Shuffle</span>
+      </button>
+      <button class="power-btn" id="btn-vip">
+        <span class="power-count" id="count-vip">1</span>
+        <span class="power-icon">VIP</span>
+        <span class="power-label">VIP Slot</span>
+      </button>
+    </div>
+
+    <!-- Modal Win / Lose -->
+    <div class="overlay" id="overlay-modal">
+      <div class="modal-card">
+        <div class="modal-emoji" id="modal-emoji">🎉</div>
+        <div class="modal-title" id="modal-title">Level Selesai!</div>
+        <div class="modal-desc" id="modal-desc">Semua penumpang berhasil diangkut.</div>
+        <button class="btn-primary" id="modal-btn">Lanjut Level</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * PALET WARNA CERAH SEPERTI REFERENSI
+     */
+    const PALETTE = {
+      red:    { main: '#ef4444', dark: '#991b1b', roof: '#fca5a5', skin: '#fecaca' },
+      blue:   { main: '#3b82f6', dark: '#1e3a8a', roof: '#93c5fd', skin: '#dbeafe' },
+      cyan:   { main: '#06b6d4', dark: '#155e75', roof: '#67e8f9', skin: '#cffafe' },
+      green:  { main: '#84cc16', dark: '#3f6212', roof: '#bef264', skin: '#ecfccb' },
+      orange: { main: '#f97316', dark: '#9a3412', roof: '#fdba74', skin: '#ffedd5' },
+      purple: { main: '#a855f7', dark: '#581c87', roof: '#d8b4fe', skin: '#f3e8ff' },
+      brown:  { main: '#92400e', dark: '#451a03', roof: '#d97706', skin: '#fef3c7' }
+    };
+
+    const VEHICLE_TYPES = {
+      car: { capacity: 4, lenScale: 0.82, widScale: 0.56 },
+      van: { capacity: 6, lenScale: 0.94, widScale: 0.60 },
+      bus: { capacity: 8, lenScale: 1.08, widScale: 0.64 }
+    };
+
+    const DIRS = {
+      UP:         { dx: 0,  dy: -1, angle: -Math.PI / 2 },
+      DOWN:       { dx: 0,  dy: 1,  angle: Math.PI / 2 },
+      LEFT:       { dx: -1, dy: 0,  angle: Math.PI },
+      RIGHT:      { dx: 1,  dy: 0,  angle: 0 },
+      UP_LEFT:    { dx: -1, dy: -1, angle: -3 * Math.PI / 4 },
+      UP_RIGHT:   { dx: 1,  dy: -1, angle: -Math.PI / 4 },
+      DOWN_LEFT:  { dx: -1, dy: 1,  angle: 3 * Math.PI / 4 },
+      DOWN_RIGHT: { dx: 1,  dy: 1,  angle: Math.PI / 4 }
+    };
+
+    /**
+     * 3 LEVEL DENGAN FORMASI PARKIR BERTINGKAT
+     */
+    const LEVELS = [
+      {
+        cols: 4,
+        rows: 4,
+        vehicles: [
+          [1, 0, 'car', 'blue',   'UP'],
+          [2, 0, 'car', 'orange', 'UP'],
+          [0, 1, 'van', 'green',  'LEFT'],
+          [1, 1, 'car', 'orange', 'UP'],
+          [2, 1, 'car', 'blue',   'UP'],
+          [3, 1, 'van', 'green',  'RIGHT'],
+          [1, 2, 'car', 'blue',   'LEFT'],
+          [2, 2, 'car', 'orange', 'RIGHT']
+        ]
+      },
+      {
+        cols: 5,
+        rows: 5,
+        vehicles: [
+          [0, 0, 'car', 'green',  'UP_LEFT'],
+          [2, 0, 'van', 'brown',  'UP'],
+          [4, 0, 'car', 'cyan',   'UP_RIGHT'],
+          [1, 1, 'car', 'blue',   'UP_LEFT'],
+          [2, 1, 'bus', 'orange', 'UP'],
+          [3, 1, 'car', 'purple', 'UP_RIGHT'],
+          [0, 2, 'van', 'blue',   'LEFT'],
+          [2, 2, 'car', 'green',  'LEFT'],
+          [4, 2, 'van', 'brown',  'RIGHT'],
+          [1, 3, 'car', 'cyan',   'DOWN_LEFT'],
+          [2, 3, 'car', 'orange', 'DOWN'],
+          [3, 3, 'car', 'purple', 'DOWN_RIGHT']
+        ]
+      },
+      {
+        cols: 5,
+        rows: 6,
+        vehicles: [
+          [1, 0, 'van', 'blue',   'UP'],
+          [2, 0, 'car', 'brown',  'UP'],
+          [3, 0, 'van', 'cyan',   'UP'],
+          [0, 1, 'car', 'green',  'UP_LEFT'],
+          [1, 1, 'bus', 'orange', 'UP'],
+          [2, 1, 'car', 'purple', 'LEFT'],
+          [3, 1, 'bus', 'blue',   'UP'],
+          [4, 1, 'car', 'green',  'UP_RIGHT'],
+          [0, 2, 'van', 'purple', 'LEFT'],
+          [2, 2, 'car', 'cyan',   'RIGHT'],
+          [4, 2, 'van', 'orange', 'RIGHT'],
+          [1, 3, 'car', 'brown',  'LEFT'],
+          [2, 3, 'van', 'green',  'DOWN'],
+          [3, 3, 'car', 'blue',   'RIGHT'],
+          [1, 4, 'car', 'orange', 'DOWN_LEFT'],
+          [3, 4, 'car', 'purple', 'DOWN_RIGHT']
+        ]
+      }
+    ];
+
+    /**
+     * EFEK SUARA WEB AUDIO API
+     */
+    const AudioFX = {
+      ctx: null,
+      init() {
+        if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+      },
+      play(freq, type = 'sine', duration = 0.1, vol = 0.12) {
+        try {
+          this.init();
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+          gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + duration);
+        } catch (e) {}
+      },
+      tap()     { this.play(540, 'triangle', 0.08, 0.15); },
+      bump()    { this.play(135, 'sawtooth', 0.18, 0.18); },
+      board()   { this.play(720, 'sine', 0.06, 0.09); },
+      depart()  {
+        this.play(440, 'triangle', 0.12, 0.15);
+        setTimeout(() => this.play(660, 'triangle', 0.2, 0.15), 90);
+      },
+      powerup() {
+        this.play(500, 'sine', 0.1, 0.15);
+        setTimeout(() => this.play(820, 'sine', 0.18, 0.15), 80);
+      }
+    };
+
+    /**
+     * VARIABEL UTAMA GAME
+     */
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const wrapper = document.getElementById('game-wrapper');
+
+    let width = 0, height = 0, dpr = 1;
+    let currentLevelIdx = 0;
+    let gameState = 'PLAYING';
+
+    let vehicles = [];
+    let slots = []; // 7 slot total: [0: VIP, 1..3: Aktif, 4..6: Locked (+)]
+    let passengerQueue = [];
+    let movingPassengers = [];
+    let particles = [];
+    let queuePathPoints = [];
+    let powerups = { shuffle: 2, vip: 1, magnet: 2 };
+    let boardTimer = 0;
+    let walkCycle = 0;
+
+    let layout = {
+      roadBottomY: 0,
+      slotY: 0,
+      slotW: 0,
+      slotH: 0,
+      lotX: 0,
+      lotY: 0,
+      lotW: 0,
+      lotH: 0,
+      gridX: 0,
+      gridY: 0,
+      gridW: 0,
+      gridH: 0,
+      cellSize: 0
+    };
+
+    function resizeCanvas() {
+      const rect = wrapper.getBoundingClientRect();
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = rect.width;
+      height = rect.height;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      calculateLayout();
+    }
+
+    /**
+     * MEMBANGUN JALUR BERLIKU ANTREAN PENUMPANG (SEPERTI SCREENSHOT)
+     */
+    function buildQueuePath() {
+      const w = width;
+      const topY = 58;
+      const botY = layout.roadBottomY - 18;
+      const midY = (topY + botY) * 0.52;
+
+      // Titik kontrol jalur berkelok dari kanan atas menuju pintu naik di tengah bawah jalan
+      const anchors = [
+        { x: w * 0.44, y: botY },        // Titik terdepan antrean (dekat slot parkir)
+        { x: w * 0.28, y: botY },
+        { x: w * 0.25, y: midY },
+        { x: w * 0.26, y: topY + 28 },
+        { x: w * 0.52, y: topY + 26 },
+        { x: w * 0.74, y: midY - 12 },
+        { x: w * 0.78, y: botY - 8 },
+        { x: w * 0.62, y: botY - 16 },
+        { x: w * 0.56, y: midY + 4 },
+        { x: w * 0.84, y: topY + 20 },
+        { x: w * 0.86, y: -20 }
+      ];
+
+      // Interpolasi titik rapat sepanjang polyline agar penumpang berbaris rapi
+      queuePathPoints = [];
+      for (let i = 0; i < anchors.length - 1; i++) {
+        const p1 = anchors[i];
+        const p2 = anchors[i + 1];
+        const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+        const steps = Math.max(1, Math.floor(dist / 6));
+        for (let s = 0; s < steps; s++) {
+          const t = s / steps;
+          queuePathPoints.push({
+            x: p1.x + (p2.x - p1.x) * t,
+            y: p1.y + (p2.y - p1.y) * t
+          });
+        }
+      }
+    }
+
+    function calculateLayout() {
+      const lvl = LEVELS[currentLevelIdx];
+      layout.roadBottomY = height * 0.31;
+      layout.slotY = layout.roadBottomY + 14;
+      layout.slotH = 72;
+
+      // Area jalan abu-abu parkir bawah
+      layout.lotX = 24;
+      layout.lotY = layout.roadBottomY + 4;
+      layout.lotW = width - 48;
+      layout.lotH = height - layout.lotY - 94;
+
+      const gridTop = layout.slotY + layout.slotH + 28;
+      const gridBot = layout.lotY + layout.lotH - 12;
+      const availH = gridBot - gridTop;
+      const availW = layout.lotW - 24;
+
+      layout.cellSize = Math.min(availW / lvl.cols, availH / lvl.rows, 68);
+      layout.gridW = layout.cellSize * lvl.cols;
+      layout.gridH = layout.cellSize * lvl.rows;
+      layout.gridX = (width - layout.gridW) / 2;
+      layout.gridY = gridTop + (availH - layout.gridH) / 2;
+
+      buildQueuePath();
+      repositionSlots();
+    }
+
+    function repositionSlots() {
+      const totalSlots = slots.length; // 7 slot: 1 VIP + 3 Normal + 3 (+)
+      const gap = 6;
+      const areaW = layout.lotW - 22;
+      layout.slotW = (areaW - gap * (totalSlots - 1)) / totalSlots;
+
+      slots.forEach((slot, i) => {
+        slot.x = layout.lotX + 11 + i * (layout.slotW + gap);
+        slot.y = layout.slotY;
+        slot.w = layout.slotW;
+        slot.h = layout.slotH;
+        if (slot.vehicle) {
+          slot.vehicle.targetX = slot.x + slot.w / 2;
+          slot.vehicle.targetY = slot.y + slot.h / 2;
+          if (slot.vehicle.state === 'PARKED') {
+            slot.vehicle.x = slot.vehicle.targetX;
+            slot.vehicle.y = slot.vehicle.targetY;
+          }
+        }
+      });
+    }
+
+    function initLevel(idx) {
+      currentLevelIdx = idx % LEVELS.length;
+      const lvl = LEVELS[currentLevelIdx];
+      gameState = 'PLAYING';
+      movingPassengers = [];
+      particles = [];
+      powerups = { shuffle: 2, vip: 1, magnet: 2 };
+
+      // Buat 7 slot parkir seperti di screenshot:
+      // Index 0: VIP (terkunci sampai powerup VIP dipakai)
+      // Index 1, 2, 3: Slot parkir aktif
+      // Index 4, 5, 6: Slot tambahan '+' (bisa dibuka lewat tombol VIP/+)
+      slots = [
+        { index: 0, vehicle: null, type: 'VIP',    unlocked: false, x: 0, y: 0, w: 0, h: 0 },
+        { index: 1, vehicle: null, type: 'NORMAL', unlocked: true,  x: 0, y: 0, w: 0, h: 0 },
+        { index: 2, vehicle: null, type: 'NORMAL', unlocked: true,  x: 0, y: 0, w: 0, h: 0 },
+        { index: 3, vehicle: null, type: 'NORMAL', unlocked: true,  x: 0, y: 0, w: 0, h: 0 },
+        { index: 4, vehicle: null, type: 'PLUS',   unlocked: false, x: 0, y: 0, w: 0, h: 0 },
+        { index: 5, vehicle: null, type: 'PLUS',   unlocked: false, x: 0, y: 0, w: 0, h: 0 },
+        { index: 6, vehicle: null, type: 'PLUS',   unlocked: false, x: 0, y: 0, w: 0, h: 0 }
+      ];
+
+      vehicles = lvl.vehicles.map((v, id) => {
+        const [col, row, type, color, dir] = v;
+        return {
+          id,
+          col,
+          row,
+          type,
+          color,
+          dir,
+          capacity: VEHICLE_TYPES[type].capacity,
+          passengers: 0,
+          state: 'GRID',
+          x: 0,
+          y: 0,
+          targetX: 0,
+          targetY: 0,
+          slotIndex: -1,
+          shakeTime: 0,
+          scale: 1
+        };
+      });
+
+      // Buat antrean penumpang berkelompok warna
+      let pool = [];
+      vehicles.forEach(v => {
+        for (let i = 0; i < v.capacity; i++) pool.push(v.color);
+      });
+
+      passengerQueue = [];
+      while (pool.length > 0) {
+        const pickIdx = Math.floor(Math.random() * pool.length);
+        const pickedColor = pool[pickIdx];
+        const groupSize = Math.min(pool.length, Math.floor(Math.random() * 4) + 2);
+        for (let g = 0; g < groupSize; g++) {
+          const found = pool.indexOf(pickedColor);
+          if (found !== -1) passengerQueue.push(pool.splice(found, 1)[0]);
+        }
+      }
+
+      calculateLayout();
+      vehicles.forEach(v => {
+        const pos = getGridCenter(v.col, v.row);
+        v.x = pos.x;
+        v.y = pos.y;
+      });
+
+      updateHUD();
+      document.getElementById('overlay-modal').classList.remove('active');
+    }
+
+    function getGridCenter(col, row) {
+      return {
+        x: layout.gridX + (col + 0.5) * layout.cellSize,
+        y: layout.gridY + (row + 0.5) * layout.cellSize
+      };
+    }
+
+    function isPathClear(vehicle) {
+      const lvl = LEVELS[currentLevelIdx];
+      const vec = DIRS[vehicle.dir];
+      let c = vehicle.col + vec.dx;
+      let r = vehicle.row + vec.dy;
+
+      while (c >= 0 && c < lvl.cols && r >= 0 && r < lvl.rows) {
+        const blocker = vehicles.find(
+          other => other.id !== vehicle.id && other.state === 'GRID' && other.col === c && other.row === r
+        );
+        if (blocker) return false;
+        c += vec.dx;
+        r += vec.dy;
+      }
+      return true;
+    }
+
+    function handleTap(clientX, clientY) {
+      if (gameState !== 'PLAYING') return;
+      AudioFX.init();
+
+      const rect = canvas.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+
+      // 1. Cek tap pada slot VIP / '+' jika masih ada jatah powerup VIP
+      for (const s of slots) {
+        if (!s.unlocked && x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.h) {
+          if (powerups.vip > 0) {
+            s.unlocked = true;
+            powerups.vip--;
+            AudioFX.powerup();
+            spawnParticles(s.x + s.w / 2, s.y + s.h / 2, '#facc15', 14);
+            updateHUD();
+          }
+          return;
+        }
+      }
+
+      // 2. Cek tap kendaraan di area parkir bawah
+      const hitRadius = layout.cellSize * 0.48;
+      for (let i = vehicles.length - 1; i >= 0; i--) {
+        const v = vehicles[i];
+        if (v.state !== 'GRID') continue;
+
+        if (Math.hypot(x - v.x, y - v.y) <= hitRadius) {
+          AudioFX.tap();
+          if (isPathClear(v)) {
+            const freeSlot = slots.find(s => s.unlocked && s.vehicle === null);
+            if (!freeSlot) {
+              v.shakeTime = 0.35;
+              AudioFX.bump();
+              return;
+            }
+            freeSlot.vehicle = v;
+            v.slotIndex = freeSlot.index;
+            v.state = 'TO_SLOT';
+            v.targetX = freeSlot.x + freeSlot.w / 2;
+            v.targetY = freeSlot.y + freeSlot.h / 2;
+          } else {
+            v.shakeTime = 0.35;
+            AudioFX.bump();
+          }
+          break;
+        }
+      }
+    }
+
+    /**
+     * POWER-UP
+     */
+    function useShuffle() {
+      if (gameState !== 'PLAYING' || powerups.shuffle <= 0) return;
+      const gridVehicles = vehicles.filter(v => v.state === 'GRID');
+      if (gridVehicles.length < 2) return;
+
+      powerups.shuffle--;
+      AudioFX.powerup();
+
+      const colors = gridVehicles.map(v => v.color);
+      for (let i = colors.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [colors[i], colors[j]] = [colors[j], colors[i]];
+      }
+      gridVehicles.forEach((v, idx) => {
+        v.color = colors[idx];
+        v.scale = 1.25;
+        spawnParticles(v.x, v.y, PALETTE[v.color].main, 8);
+      });
+      updateHUD();
+    }
+
+    function useVipSlot() {
+      if (gameState !== 'PLAYING' || powerups.vip <= 0) return;
+      const lockedSlot = slots.find(s => !s.unlocked);
+      if (!lockedSlot) return;
+
+      powerups.vip--;
+      lockedSlot.unlocked = true;
+      AudioFX.powerup();
+      spawnParticles(lockedSlot.x + lockedSlot.w / 2, lockedSlot.y + lockedSlot.h / 2, '#facc15', 16);
+      updateHUD();
+    }
+
+    function useMagnet() {
+      if (gameState !== 'PLAYING' || powerups.magnet <= 0) return;
+      const parked = slots.map(s => s.vehicle).filter(v => v && v.state === 'PARKED' && v.passengers < v.capacity);
+      if (parked.length === 0) return;
+
+      const targetVehicle = parked[0];
+      const needed = targetVehicle.capacity - targetVehicle.passengers;
+      let pulled = 0;
+      const frontPt = queuePathPoints[0] || { x: width * 0.44, y: layout.roadBottomY - 18 };
+
+      for (let i = 0; i < passengerQueue.length && pulled < needed; ) {
+        if (passengerQueue[i] === targetVehicle.color) {
+          passengerQueue.splice(i, 1);
+          pulled++;
+          movingPassengers.push({
+            color: targetVehicle.color,
+            x: frontPt.x,
+            y: frontPt.y,
+            targetVehicle,
+            progress: 0
+          });
+        } else {
+          i++;
+        }
+      }
+
+      if (pulled > 0) {
+        powerups.magnet--;
+        AudioFX.powerup();
+        updateHUD();
+      }
+    }
+
+    function spawnParticles(x, y, color, count = 14) {
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+        const speed = 60 + Math.random() * 110;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          color,
+          size: 4 + Math.random() * 4,
+          life: 1
+        });
+      }
+    }
+
+    function update(dt) {
+      walkCycle += dt * 10;
+
+      vehicles.forEach(v => {
+        if (v.shakeTime > 0) v.shakeTime = Math.max(0, v.shakeTime - dt);
+        if (v.scale > 1) v.scale = Math.max(1, v.scale - dt * 1.5);
+
+        if (v.state === 'TO_SLOT') {
+          const dx = v.targetX - v.x;
+          const dy = v.targetY - v.y;
+          const dist = Math.hypot(dx, dy);
+          const speed = 680 * dt;
+          if (dist <= speed) {
+            v.x = v.targetX;
+            v.y = v.targetY;
+            v.state = 'PARKED';
+          } else {
+            v.x += (dx / dist) * speed;
+            v.y += (dy / dist) * speed;
+          }
+        } else if (v.state === 'LEAVING') {
+          v.y -= 620 * dt;
+          if (v.y < -80) {
+            v.state = 'DONE';
+            if (vehicles.every(item => item.state === 'DONE') && gameState === 'PLAYING') {
+              triggerModal(true);
+            }
+          }
+        }
+      });
+
+      // Penumpang terdepan naik ke mobil terparkir dengan warna sama
+      boardTimer += dt;
+      if (boardTimer >= 0.14 && passengerQueue.length > 0 && gameState === 'PLAYING') {
+        const frontColor = passengerQueue[0];
+        const matchingSlot = slots.find(
+          s => s.vehicle &&
+               s.vehicle.state === 'PARKED' &&
+               s.vehicle.color === frontColor &&
+               s.vehicle.passengers + getIncomingCount(s.vehicle) < s.vehicle.capacity
+        );
+
+        if (matchingSlot) {
+          boardTimer = 0;
+          passengerQueue.shift();
+          AudioFX.board();
+          const frontPt = queuePathPoints[0] || { x: width * 0.44, y: layout.roadBottomY - 18 };
+          movingPassengers.push({
+            color: frontColor,
+            x: frontPt.x,
+            y: frontPt.y,
+            targetVehicle: matchingSlot.vehicle,
+            progress: 0
+          });
+          updateHUD();
+        }
+      }
+
+      for (let i = movingPassengers.length - 1; i >= 0; i--) {
+        const p = movingPassengers[i];
+        p.progress += dt * 5.5;
+        if (p.progress >= 1) {
+          const v = p.targetVehicle;
+          v.passengers++;
+          v.scale = 1.12;
+          movingPassengers.splice(i, 1);
+
+          if (v.passengers >= v.capacity && v.state === 'PARKED') {
+            v.state = 'LEAVING';
+            const slot = slots[v.slotIndex];
+            if (slot) slot.vehicle = null;
+            AudioFX.depart();
+            spawnParticles(v.x, v.y, PALETTE[v.color].main, 18);
+          }
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.life -= dt * 2.2;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+
+      // Cek Game Over
+      if (gameState === 'PLAYING' && movingPassengers.length === 0) {
+        const unlockedSlots = slots.filter(s => s.unlocked);
+        const allFull = unlockedSlots.every(s => s.vehicle !== null && s.vehicle.state === 'PARKED');
+        if (allFull && passengerQueue.length > 0) {
+          const frontColor = passengerQueue[0];
+          const canBoard = unlockedSlots.some(s => s.vehicle && s.vehicle.color === frontColor && s.vehicle.passengers < s.vehicle.capacity);
+          if (!canBoard) triggerModal(false);
+        }
+      }
+    }
+
+    function getIncomingCount(vehicle) {
+      return movingPassengers.filter(p => p.targetVehicle === vehicle).length;
+    }
+
+    function triggerModal(isWin) {
+      gameState = isWin ? 'WIN' : 'LOSE';
+      const modal = document.getElementById('overlay-modal');
+      document.getElementById('modal-emoji').textContent = isWin ? '🎉' : '🚧';
+      document.getElementById('modal-title').textContent = isWin ? 'Level Selesai!' : 'Parkir Penuh!';
+      document.getElementById('modal-desc').textContent = isWin
+        ? 'Semua kendaraan berhasil mengangkut penumpang.'
+        : 'Slot parkir penuh dan tidak ada warna yang cocok untuk antrean terdepan.';
+      document.getElementById('modal-btn').textContent = isWin ? 'Level Berikutnya' : 'Coba Lagi';
+      modal.classList.add('active');
+    }
+
+    function updateHUD() {
+      document.getElementById('level-badge').textContent = `LEVEL ${currentLevelIdx + 1}`;
+      document.getElementById('queue-badge').textContent = `👥 ${passengerQueue.length}`;
+
+      document.getElementById('count-shuffle').textContent = powerups.shuffle;
+      document.getElementById('btn-shuffle').disabled = powerups.shuffle <= 0;
+
+      document.getElementById('count-vip').textContent = powerups.vip;
+      document.getElementById('btn-vip').disabled = powerups.vip <= 0;
+
+      document.getElementById('count-magnet').textContent = powerups.magnet;
+      document.getElementById('btn-magnet').disabled = powerups.magnet <= 0;
+    }
+
+    /**
+     * RENDERING VISUAL BERGAYA 2.5D CASUAL SEPERTI SCREENSHOT
+     */
+    function drawRoundRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+    }
+
+    // Gambar karakter orang tampak atas/isometrik ringan
+    function drawPerson(x, y, colorKey, scale = 1, isWalking = false) {
+      const pal = PALETTE[colorKey];
+      const bob = isWalking ? Math.sin(walkCycle) * 2.2 : 0;
+
+      ctx.save();
+      ctx.translate(x, y + bob);
+      ctx.scale(scale, scale);
+
+      // Bayangan kaki
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+      ctx.beginPath();
+      ctx.ellipse(0, 6, 8.5, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Bahu / Badan baju warna
+      ctx.fillStyle = pal.main;
+      ctx.strokeStyle = pal.dark;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(0, 1.5, 8.5, 6.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Kepala bulat di atas bahu
+      ctx.fillStyle = pal.roof;
+      ctx.beginPath();
+      ctx.arc(0, -4.5, 5.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Kilau kepala
+      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx.beginPath();
+      ctx.arc(-1.8, -6.2, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    // Gambar latar rumput, pohon samping, jalan berliku atas, dan area parkir
+    function drawEnvironment() {
+      // 1. Langit / Air biru di bagian atas
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, layout.roadBottomY);
+      skyGrad.addColorStop(0, '#0ea5e9');
+      skyGrad.addColorStop(1, '#38bdf8');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, width, layout.roadBottomY);
+
+      // Rumput hijau di bawah area jalan atas
+      ctx.fillStyle = '#4ade80';
+      ctx.fillRect(0, layout.roadBottomY - 12, width, height - layout.roadBottomY + 12);
+
+      // 2. Jalan aspal area parkir bawah dengan garis tepi putih & kuning
+      ctx.fillStyle = '#ffffff';
+      drawRoundRect(layout.lotX - 5, layout.lotY - 5, layout.lotW + 10, layout.lotH + 10, 26);
+      ctx.fill();
+
+      ctx.fillStyle = '#facc15';
+      drawRoundRect(layout.lotX - 2, layout.lotY - 2, layout.lotW + 4, layout.lotH + 4, 24);
+      ctx.fill();
+
+      ctx.fillStyle = '#64748b';
+      drawRoundRect(layout.lotX + 3, layout.lotY + 3, layout.lotW - 6, layout.lotH - 6, 20);
+      ctx.fill();
+
+      // Pohon-pohon bulat di pinggir kiri & kanan seperti screenshot
+      for (let ty = layout.lotY + 25; ty < layout.lotY + layout.lotH - 10; ty += 36) {
+        drawTree(10, ty);
+        drawTree(width - 10, ty);
+      }
+
+      // 3. Jalan Berliku Antrean Penumpang di Bagian Atas
+      if (queuePathPoints.length > 1) {
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        // Trotoar luar putih
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 44;
+        strokeQueuePath();
+
+        // Pembatas dalam abu terang
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 38;
+        strokeQueuePath();
+
+        // Aspal jalan gelap
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 32;
+        strokeQueuePath();
+      }
+    }
+
+    function strokeQueuePath() {
+      ctx.beginPath();
+      ctx.moveTo(queuePathPoints[0].x, queuePathPoints[0].y);
+      for (let i = 1; i < queuePathPoints.length; i++) {
+        ctx.lineTo(queuePathPoints[i].x, queuePathPoints[i].y);
+      }
+      ctx.stroke();
+    }
+
+    function drawTree(x, y) {
+      ctx.fillStyle = '#15803d';
+      ctx.beginPath();
+      ctx.arc(x, y + 3, 15, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#22c55e';
+      ctx.beginPath();
+      ctx.arc(x, y, 14, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#86efac';
+      ctx.beginPath();
+      ctx.arc(x - 3, y - 4, 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Gambar Slot Parkir Tengah (VIP, Normal, dan '+')
+    function drawParkingSlots() {
+      slots.forEach(slot => {
+        ctx.save();
+        const cx = slot.x + slot.w / 2;
+        const cy = slot.y + slot.h / 2;
+        ctx.translate(cx, cy);
+        // Sedikit miring dinamis seperti di screenshot
+        ctx.rotate(-0.12);
+
+        if (slot.type === 'VIP' && !slot.unlocked) {
+          // Slot VIP Kuning Emas
+          ctx.fillStyle = '#f59e0b';
+          drawRoundRect(-slot.w / 2, -slot.h / 2 + 3, slot.w, slot.h, 10);
+          ctx.fill();
+
+          ctx.fillStyle = '#facc15';
+          drawRoundRect(-slot.w / 2, -slot.h / 2, slot.w, slot.h, 10);
+          ctx.fill();
+
+          ctx.strokeStyle = '#fef08a';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.save();
+          ctx.rotate(Math.PI / 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '900 13px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('VIP', 0, 0);
+          ctx.restore();
+        } else {
+          // Slot gelap dengan garis putih
+          ctx.fillStyle = '#334155';
+          drawRoundRect(-slot.w / 2, -slot.h / 2, slot.w, slot.h, 10);
+          ctx.fill();
+
+          ctx.strokeStyle = slot.type === 'VIP' ? '#facc15' : '#94a3b8';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          if (!slot.unlocked && slot.type === 'PLUS') {
+            ctx.fillStyle = '#4ade80';
+            ctx.font = '900 22px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('+', 0, 1);
+          }
+        }
+        ctx.restore();
+
+        // Indikator angka sisa kursi di bawah slot saat terisi kendaraan
+        if (slot.vehicle && slot.vehicle.state === 'PARKED') {
+          const rem = slot.vehicle.capacity - slot.vehicle.passengers;
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '900 13px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(rem, slot.x + slot.w / 2, slot.y + slot.h + 13);
+        }
+      });
+    }
+
+    // Gambar Kendaraan 2.5D (Mobil, Van, Bus) lengkap dengan atap, kaca, dan panah arah
+    function drawVehicle(v) {
+      const pal = PALETTE[v.color];
+      const spec = VEHICLE_TYPES[v.type];
+      const shakeOffset = v.shakeTime > 0 ? Math.sin(v.shakeTime * 55) * 6 : 0;
+
+      ctx.save();
+      ctx.translate(v.x + shakeOffset, v.y);
+      ctx.scale(v.scale, v.scale);
+
+      let vehLen, vehWid, angle;
+      if (v.state === 'GRID') {
+        vehLen = layout.cellSize * spec.lenScale;
+        vehWid = layout.cellSize * spec.widScale;
+        angle = DIRS[v.dir].angle;
+      } else {
+        // Saat terparkir di slot tengah, kendaraan menghadap vertikal miring
+        vehLen = layout.slotH * 0.88;
+        vehWid = layout.slotW * 0.78;
+        angle = -Math.PI / 2 - 0.12;
+      }
+
+      ctx.rotate(angle);
+
+      // 1. Bayangan bawah
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+      drawRoundRect(-vehLen / 2 - 2, -vehWid / 2 + 4, vehLen, vehWid, 9);
+      ctx.fill();
+
+      // 2. Bodi bawah (sisi 3D gelap)
+      ctx.fillStyle = pal.dark;
+      drawRoundRect(-vehLen / 2, -vehWid / 2 + 2, vehLen, vehWid, 9);
+      ctx.fill();
+
+      // 3. Bodi utama kendaraan
+      ctx.fillStyle = pal.main;
+      drawRoundRect(-vehLen / 2, -vehWid / 2 - 1, vehLen, vehWid, 9);
+      ctx.fill();
+
+      // 4. Kaca depan (windshield gelap di ujung arah maju)
+      ctx.fillStyle = '#1e293b';
+      drawRoundRect(vehLen * 0.22, -vehWid * 0.38, vehLen * 0.18, vehWid * 0.76, 4);
+      ctx.fill();
+
+      // 5. Atap kendaraan terang
+      ctx.fillStyle = pal.roof;
+      drawRoundRect(-vehLen * 0.36, -vehWid * 0.36, vehLen * 0.54, vehWid * 0.72, 6);
+      ctx.fill();
+
+      // 6. Panah arah putih tegas di atap (saat di area parkir bawah)
+      if (v.state === 'GRID') {
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = pal.dark;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        const aLen = vehLen * 0.22;
+        const aWid = vehWid * 0.26;
+        ctx.moveTo(aLen * 0.4, 0);
+        ctx.lineTo(-aLen * 0.4, -aWid);
+        ctx.lineTo(-aLen * 0.4, -aWid * 0.42);
+        ctx.lineTo(-aLen * 1.1, -aWid * 0.42);
+        ctx.lineTo(-aLen * 1.1, aWid * 0.42);
+        ctx.lineTo(-aLen * 0.4, aWid * 0.42);
+        ctx.lineTo(-aLen * 0.4, aWid);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        // Indikator titik penumpang yang sudah duduk di dalam bus/mobil
+        const cols = 2;
+        const rows = Math.ceil(v.capacity / 2);
+        for (let i = 0; i < v.passengers; i++) {
+          const r = Math.floor(i / cols);
+          const c = i % cols;
+          const sx = -vehLen * 0.28 + (r / Math.max(1, rows - 1)) * (vehLen * 0.42);
+          const sy = (c === 0 ? -1 : 1) * (vehWid * 0.16);
+          ctx.fillStyle = pal.dark;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 2.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.restore();
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, width, height);
+
+      // 1. Latar & Jalan Berliku
+      drawEnvironment();
+
+      // 2. Gambar Antrean Penumpang Orang di Jalur Atas (dari belakang ke depan agar bertumpuk rapi)
+      const spacing = 3; // Jarak antar orang di path
+      const maxVisible = Math.min(passengerQueue.length, Math.floor(queuePathPoints.length / spacing));
+      for (let i = maxVisible - 1; i >= 0; i--) {
+        const pt = queuePathPoints[i * spacing];
+        if (!pt) continue;
+        // Gambar 2 baris bersebelahan seperti kerumunan di screenshot
+        const offsetSide = (i % 2 === 0 ? -6 : 6);
+        drawPerson(pt.x + offsetSide, pt.y, passengerQueue[i], i === 0 ? 1.08 : 0.96, false);
+      }
+
+      // 3. Slot Parkir Tengah
+      drawParkingSlots();
+
+      // 4. Kendaraan (urutkan dari atas ke bawah agar efek tumpuk 2.5D rapi)
+      const sortedVehicles = [...vehicles].sort((a, b) => a.y - b.y);
+      sortedVehicles.forEach(v => {
+        if (v.state !== 'DONE') drawVehicle(v);
+      });
+
+      // 5. Penumpang yang sedang berlari masuk ke kendaraan
+      movingPassengers.forEach(p => {
+        const curX = p.x + (p.targetVehicle.x - p.x) * p.progress;
+        const curY = p.y + (p.targetVehicle.y - p.y) * p.progress;
+        drawPerson(curX, curY, p.color, 1.05, true);
+      });
+
+      // 6. Partikel konfeti saat bus berangkat
+      particles.forEach(pt => {
+        ctx.globalAlpha = Math.max(0, pt.life);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      });
+    }
+
+    /**
+     * GAME LOOP & EVENT HANDLER
+     */
+    let lastTime = performance.now();
+    function loop(now) {
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+      update(dt);
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    let touchHandled = false;
+    canvas.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      touchHandled = true;
+      if (e.touches.length > 0) {
+        handleTap(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: false });
+
+    canvas.addEventListener('mousedown', (e) => {
+      if (touchHandled) {
+        touchHandled = false;
+        return;
+      }
+      handleTap(e.clientX, e.clientY);
+    });
+
+    document.getElementById('btn-restart').addEventListener('click', () => initLevel(currentLevelIdx));
+    document.getElementById('btn-shuffle').addEventListener('click', useShuffle);
+    document.getElementById('btn-vip').addEventListener('click', useVipSlot);
+    document.getElementById('btn-magnet').addEventListener('click', useMagnet);
+
+    document.getElementById('modal-btn').addEventListener('click', () => {
+      initLevel(gameState === 'WIN' ? currentLevelIdx + 1 : currentLevelIdx);
+    });
+
+    window.addEventListener('resize', resizeCanvas);
+
+    resizeCanvas();
+    initLevel(0);
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
